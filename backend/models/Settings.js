@@ -18,6 +18,10 @@ const settingsSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
+    maintenanceMessage: {
+      type: String,
+      default: "We are currently performing scheduled maintenance. Please check back shortly."
+    },
     supportEmail: {
       type: String,
       default: "support@smmpanel.local"

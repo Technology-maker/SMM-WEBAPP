@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
+import { useQuery } from "react-query";
 import Loader from "../components/common/Loader";
 import Navbar from "../components/common/Navbar";
 import Sidebar from "../components/common/Sidebar";
@@ -13,6 +14,9 @@ import Contact from "../pages/user/Contact";
 import PublicRoute from "../pages/user/PublicRoute.jsx";
 import Logout from "../pages/user/Logout.jsx";
 import ManualPayment from "../pages/user/ManualPayment";
+import Maintenance from "../pages/public/Maintenance";
+import useAuth from "../hooks/useAuth";
+import { getPublicSettings } from "../api/settingsAPI";
 
 const Home = lazy(() => import("../pages/public/Home"));
 const Login = lazy(() => import("../pages/public/Login"));
@@ -90,31 +94,64 @@ const AdminLayout = () => {
   );
 };
 
-const AppRoutes = () => (
-  <Suspense fallback={<Loader />}>
-    <Routes>
+const AppRoutes = () => {
+  const location = useLocation();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
-      <Route element={<PublicRoute />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-      </Route>
+  const { data: statusRes, isLoading: statusLoading } = useQuery(
+    "settings:status",
+    getPublicSettings,
+    { retry: false, refetchOnWindowFocus: false, refetchInterval: 60000 }
+  );
 
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/verify-otp" element={<VerifyOTP />} />
-      <Route path="/change-password" element={<ChangePassword />} />
+  const maintenanceMode = Boolean(statusRes?.data?.maintenanceMode);
+  const isAdmin = isAuthenticated && user?.role === "admin";
+  // Admins always need a way in: keep /login and every /admin/* route reachable
+  // so a logged-in admin can visit Settings and turn maintenance mode back off.
+  const alwaysReachable = location.pathname === "/login" || location.pathname.startsWith("/admin");
+
+  if (statusLoading && statusRes === undefined) {
+    return <Loader label="Loading" />;
+  }
+
+  if (maintenanceMode && !isAdmin && !alwaysReachable && !authLoading) {
+    return (
+      <Suspense fallback={<Loader />}>
+        <Maintenance
+          siteName={statusRes?.data?.siteName}
+          maintenanceMessage={statusRes?.data?.maintenanceMessage}
+          supportEmail={statusRes?.data?.supportEmail}
+        />
+      </Suspense>
+    );
+  }
+
+  return (
+    <Suspense fallback={<Loader />}>
+      <Routes>
+
+        <Route element={<PublicRoute />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+        </Route>
+
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/verify-otp" element={<VerifyOTP />} />
+        <Route path="/change-password" element={<ChangePassword />} />
 
 
-      <Route element={<AdminRoute />}>
-        <Route path="/admin/*" element={<AdminLayout />} />
-      </Route>
+        <Route element={<AdminRoute />}>
+          <Route path="/admin/*" element={<AdminLayout />} />
+        </Route>
 
-      <Route element={<ProtectedRoute />}>
-        <Route path="/*" element={<UserLayout />} />
-      </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/*" element={<UserLayout />} />
+        </Route>
 
-    </Routes>
-  </Suspense>
-);
+      </Routes>
+    </Suspense>
+  );
+};
 
 export default AppRoutes;

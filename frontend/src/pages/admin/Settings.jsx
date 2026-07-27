@@ -8,7 +8,7 @@ import Loader from "../../components/common/Loader";
 const Settings = () => {
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery("admin:settings", getSettings);
-  const [form, setForm] = useState({ siteName: "", currency: "INR", minDeposit: 100, maintenanceMode: false, supportEmail: "", providerMarkupPercent: 25 });
+  const [form, setForm] = useState({ siteName: "", currency: "INR", minDeposit: 100, maintenanceMode: false, maintenanceMessage: "", supportEmail: "", providerMarkupPercent: 25 });
 
   useEffect(() => {
     if (data?.data?.settings) setForm(data.data.settings);
@@ -30,6 +30,7 @@ const Settings = () => {
       currency: form.currency,
       minDeposit: Number(form.minDeposit),
       maintenanceMode: Boolean(form.maintenanceMode),
+      maintenanceMessage: form.maintenanceMessage,
       supportEmail: form.supportEmail,
       providerMarkupPercent: Number(form.providerMarkupPercent)
     });

@@ -117,7 +117,9 @@ router.put(
     body("siteName").optional().trim().isLength({ min: 2 }),
     body("currency").optional().trim().isLength({ min: 2, max: 6 }),
     body("minDeposit").optional().isFloat({ min: 1 }),
-    body("maintenanceMode").optional().isBoolean()
+    body("maintenanceMode").optional().isBoolean(),
+    body("maintenanceMessage").optional().trim().isLength({ max: 500 }),
+    body("supportEmail").optional().isEmail().normalizeEmail()
   ],
   validate,
   updateSettings

@@ -9,6 +9,7 @@ import cookieParser from "cookie-parser";
 import connectDB from "./config/db.js";
 import { apiLimiter } from "./middleware/rateLimiter.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
+import { checkMaintenance } from "./middleware/maintenanceMiddleware.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
@@ -18,6 +19,7 @@ import noticeRoutes from "./routes/noticeRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import chatRoutes from "./routes/chatRoutes.js";
+import settingsRoutes from "./routes/settingsRoutes.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -43,6 +45,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(morgan(process.env.NODE_ENV === "production" ? "combined" : "dev"));
 app.use("/api", apiLimiter);
+app.use("/api", checkMaintenance);
 
 app.get("/", (req, res) => {
   res.json({ success: true, message: "SMM Panel API is running", data: { version: "1.0.0" } });
@@ -58,6 +61,7 @@ app.use("/api/notices", noticeRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/settings", settingsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
