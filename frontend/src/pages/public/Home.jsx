@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, BarChart3, ShieldCheck, Sparkles, WalletCards, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, ShieldCheck, Sparkles, WalletCards, Zap, TrendingUp } from "lucide-react";
 import Footer from "../../components/common/Footer";
 import HowItWorks from "../../components/common/HowItWorks";
 import { StatsMarquee } from "../../components/common/StatsMarquee";
@@ -165,8 +165,8 @@ const Home = () => (
     <main>
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 lg:grid-cols-[1fr_0.9fr]">
         <div>
-          <p className="mb-4 inline-flex rounded-full border border-mint/30 bg-mint/10 px-3 py-1 text-sm text-mint">
-            Social growth operations in one secure panel
+          <p className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-mint/30 bg-mint/10 px-3 py-1 text-sm text-mint">
+            <TrendingUp size={14} /> India's #1 SMM Panel — Instant Delivery
           </p>
           <div className="sparkle-wrap">
             <h1 className="max-w-3xl text-4xl font-black leading-tight sm:text-6xl text-shine">

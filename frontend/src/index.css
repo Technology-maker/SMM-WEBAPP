@@ -7,6 +7,9 @@
   --bg: #0f0f0f;
   --panel: #181826;
   --text: #f8fafc;
+  --panel-soft: #202033;
+  --line: #303044;
+  --ink: #0f0f0f;
 }
 
 :root.light {
@@ -14,6 +17,9 @@
   --bg: #f7f8fb;
   --panel: #ffffff;
   --text: #111827;
+  --panel-soft: #f8fafc;
+  --line: #e6e9ef;
+  --ink: #f7f8fb;
 }
 
 * {
@@ -63,6 +69,37 @@ textarea {
   background: rgba(255, 255, 255, 0.88);
   border: 1px solid rgba(15, 23, 42, 0.08);
 }
+
+/* Light-mode overrides for Tailwind utility classes that use custom theme colors */
+.light .bg-panel {
+  background-color: var(--panel) !important;
+}
+
+.light .bg-panelSoft {
+  background-color: var(--panel-soft) !important;
+}
+
+.light [class*="bg-ink"] {
+  background-color: var(--ink) !important;
+}
+
+.light .border-line {
+  border-color: var(--line) !important;
+}
+
+.light [class*="text-white"] {
+  color: var(--text) !important;
+}
+
+.light [class*="placeholder-slate-600"] {
+  color: #94a3b8 !important;
+}
+
+/* Make subtle panels and borders readable in light mode */
+.light .app-bg {
+  background: radial-gradient(circle at 15% 0%, rgba(124, 58, 237, 0.08), transparent 28rem), radial-gradient(circle at 90% 8%, rgba(20, 184, 166, 0.08), transparent 24rem), linear-gradient(180deg, var(--bg) 0%, #eef2ff 100%);
+}
+
 
 .field {
   @apply w-full rounded-lg border border-line bg-ink/70 px-3 py-2 text-sm text-white outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30;
@@ -143,7 +180,7 @@ textarea {
   right: 20%;
   bottom: -10px;
   animation-delay: 0.3s;
-} 
+}
 
 .spark-5 {
   left: 60%;
