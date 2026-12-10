@@ -30,11 +30,23 @@ connectDB();
 app.use(helmet());
 
 
-const ALLOWED_ORIGINS = (process.env.FRONTEND_URL || 'http://localhost:5173').split(',').map(o => o.trim());
+const ALLOWED_ORIGINS = [
+  "http://localhost:5173",
+  "https://www.boostgurusmm.com",
+  "https://boostgurusmm.com",
+  ...(process.env.FRONTEND_URL || "").split(",")
+]
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || ALLOWED_ORIGINS.includes(origin)) callback(null, true);
-    else callback(new Error('Not allowed by CORS'));
+    const normalizedOrigin = origin?.replace(/\/$/, "");
+    if (!normalizedOrigin || ALLOWED_ORIGINS.includes(normalizedOrigin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`Not allowed by CORS: ${normalizedOrigin}`));
+    }
   },
   credentials: true
 }));
