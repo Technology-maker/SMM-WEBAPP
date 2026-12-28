@@ -56,6 +56,17 @@ export const createOrder = async (req, res, next) => {
           const providerResult = await provider.createOrder(service.providerServiceId, link, numericQuantity);
           providerOrderId = String(providerResult.order || providerResult.id || "");
         } catch (error) {
+          // A provider explicitly rejecting the service ID means no upstream
+          // order was created. Do not turn that into a paid pending order.
+          if (/incorrect\s+service\s*id|invalid\s+service\s*id|service\s*id\s+(?:is\s+)?(?:invalid|incorrect|not\s+found)/i.test(error.message || "")) {
+            await User.findByIdAndUpdate(req.user._id, { $inc: { balance: charge } });
+            return fail(
+              res,
+              502,
+              `${provider.label} rejected provider service ID "${service.providerServiceId}" for "${service.name}". Ask an admin to verify the service ID in the ${provider.label} catalog. No charge was made.`
+            );
+          }
+
           status = "pending";
           providerError = error.code === "PROVIDER_NOT_CONFIGURED"
             ? `${provider.label} API key is not configured. Order queued for manual processing.`
