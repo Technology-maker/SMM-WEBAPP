@@ -1,9 +1,11 @@
 import Service from "../models/Service.js";
 import { ok } from "../utils/apiResponse.js";
 import mongoose from "mongoose";
+import { ensureWorldOfSmmPricesFresh } from "../services/worldOfSmmPrices.js";
 
 export const getServices = async (req, res, next) => {
   try {
+    await ensureWorldOfSmmPricesFresh();
     const filter = { isActive: true };
     if (req.query.category) filter.category = req.query.category;
 
@@ -26,6 +28,7 @@ export const getServices = async (req, res, next) => {
 
 export const getServiceById = async (req, res, next) => {
   try {
+    await ensureWorldOfSmmPricesFresh();
     const service = await Service.findOne({ _id: req.params.id, isActive: true }).populate("category", "name icon");
     if (!service) {
       res.status(404);

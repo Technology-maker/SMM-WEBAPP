@@ -10,11 +10,11 @@ const Services = () => {
   const [detailSvc, setDetailSvc]         = useState(null);
   const [showMobileCat, setShowMobileCat] = useState(false);
 
-  const { data: catData, isLoading: catLoading } = useQuery("categories", getCategories);
+  const { data: catData, isLoading: catLoading } = useQuery("categories", getCategories, { refetchInterval: 60_000 });
   const { data: svcData, isLoading: svcLoading } = useQuery(
     ["services", categoryId, search],
     () => getServices({ category: categoryId || undefined, search: search || undefined }),
-    { keepPreviousData: true }
+    { keepPreviousData: true, refetchInterval: 60_000 }
   );
 
   const categories  = catData?.data?.categories || [];

@@ -322,11 +322,11 @@ const NewOrder = () => {
   const [svcSearch, setSvcSearch] = useState("");
 
   /* queries */
-  const catsQ = useQuery("categories", getCategories);
+  const catsQ = useQuery("categories", getCategories, { refetchInterval: 60_000 });
   const svcsQ = useQuery(
     ["services", catId, search],
     () => getServices({ category: catId || undefined, search: search || undefined }),
-    { keepPreviousData: true }
+    { keepPreviousData: true, refetchInterval: 60_000 }
   );
 
   /* read ?service=<id> from the URL (set by the Services page "Order Now" button) */
@@ -338,7 +338,7 @@ const NewOrder = () => {
   const preselectQ = useQuery(
     ["service", preselectedId],
     () => getService(preselectedId),
-    { enabled: !!preselectedId }
+    { enabled: !!preselectedId, refetchInterval: 60_000 }
   );
   useEffect(() => {
     if (appliedPreselect.current) return;
