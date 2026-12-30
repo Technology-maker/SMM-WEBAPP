@@ -30,7 +30,7 @@ router.post(
   "/change-password",
   authLimiter,
   [
-    body("email").isEmail().normalizeEmail().withMessage("Valid email is required"),
+    body("resetToken").isHexadecimal().isLength({ min: 64, max: 64 }).withMessage("Valid reset token is required"),
     body("newPassword").isLength({ min: 6 }).withMessage("New password must be at least 6 characters"),
     body("confirmPassword").custom((value, { req }) => {
       if (value !== req.body.newPassword) {

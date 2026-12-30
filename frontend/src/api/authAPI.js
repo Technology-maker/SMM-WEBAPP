@@ -9,5 +9,5 @@ export const updateProfile = (payload) => api.put("/user/profile", payload).then
 
 export const forgotPassword = (email) => api.post("/user/forgot-password", { email }).then((res) => res.data);
 export const verifyOTP = (email, otp) => api.post("/user/verify-otp", { email, otp }).then((res) => res.data);
-export const changePassword = (email, payload) => api.post("/user/change-password", { email, ...payload }).then((res) => res.data);
+export const changePassword = (resetToken, payload) => api.post("/user/change-password", { resetToken, ...payload }).then((res) => res.data);
 export const contactUs = (payload) => api.post("/user/contact", payload).then((res) => res.data);

@@ -17,8 +17,9 @@ const VerifyOTP = () => {
         try {
             setLoading(true);
             const data = await verifyOTP(email, otp);
+            sessionStorage.setItem("resetToken", data.resetToken);
             toast.success(data.message);
-            navigate("/change-password", { state: { email } });
+            navigate("/change-password", { state: { email, resetToken: data.resetToken } });
         } finally {
             setLoading(false);
         }

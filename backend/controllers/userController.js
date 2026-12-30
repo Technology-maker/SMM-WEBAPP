@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import User from "../models/User.js";
 import Order from "../models/Order.js";
 import Transaction from "../models/Transaction.js";
@@ -123,6 +124,10 @@ export const forgotPassword = async (req, res) => {
     const otpExpiry = new Date(Date.now() + 10 * 60 * 1000)// 10 min expiry
     user.OTP = otp
     user.OTPExpire = otpExpiry
+    user.otpAttempts = 0;
+    user.isOTPVerified = false;
+    user.passwordResetTokenHash = null;
+    user.passwordResetExpiresAt = null;
 
     await user.save()
 
@@ -195,16 +200,20 @@ export const verifyOTP = async (req, res) => {
     }
 
 
+    const resetToken = crypto.randomBytes(32).toString("hex");
     user.OTP = null;
     user.OTPExpire = null;
-    user.isOTPVerified = true;
-    user.otpAttempts = 0
+    user.isOTPVerified = false;
+    user.otpAttempts = 0;
+    user.passwordResetTokenHash = crypto.createHash("sha256").update(resetToken).digest("hex");
+    user.passwordResetExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
     await user.save();
 
 
     return res.status(200).json({
       success: true,
-      message: "OTP verified Successfully !"
+      message: "OTP verified Successfully !",
+      resetToken
     })
 
   } catch (error) {
@@ -218,10 +227,9 @@ export const verifyOTP = async (req, res) => {
 // change pass controller 
 export const changePassword = async (req, res) => {
   try {
-    const { email, newPassword, confirmPassword } = req.body;
-    const normalizedEmail = email.toLowerCase();
+    const { resetToken, newPassword, confirmPassword } = req.body;
 
-    if (!email || !newPassword || !confirmPassword) {
+    if (!resetToken || !newPassword || !confirmPassword) {
       return res.status(400).json({
         success: false,
         message: "All fields are required!"
@@ -235,23 +243,22 @@ export const changePassword = async (req, res) => {
       });
     }
 
-    const user = await User.findOne({ email: normalizedEmail });
+    const tokenHash = crypto.createHash("sha256").update(resetToken).digest("hex");
+    const user = await User.findOneAndUpdate(
+      {
+        passwordResetTokenHash: tokenHash,
+        passwordResetExpiresAt: { $gt: new Date() }
+      },
+      { $unset: { passwordResetTokenHash: "", passwordResetExpiresAt: "" } },
+      { new: true }
+    ).select("+password");
 
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User Not Found !"
-      })
-    }
-
-
-    if (!user.isOTPVerified) {
       return res.status(403).json({
         success: false,
-        message: "Please verify OTP first!"
+        message: "Password reset token is invalid, expired, or already used. Request a new OTP."
       });
     }
-
 
     user.password = newPassword;
     user.isOTPVerified = false;

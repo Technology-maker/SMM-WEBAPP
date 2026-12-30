@@ -6,7 +6,7 @@ import { LockKeyhole, ArrowRight, Eye, EyeOff } from "lucide-react";
 
 const ChangePassword = () => {
     const location = useLocation();
-    const email = location.state?.email || sessionStorage.getItem("resetEmail");
+    const resetToken = location.state?.resetToken || sessionStorage.getItem("resetToken");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [loading, setLoading] = useState(false);
@@ -19,9 +19,10 @@ const ChangePassword = () => {
         e.preventDefault();
         try {
             setLoading(true);
-            const data = await changePassword(email, { newPassword, confirmPassword });
+            const data = await changePassword(resetToken, { newPassword, confirmPassword });
             toast.success(data.message);
             sessionStorage.removeItem("resetEmail");
+            sessionStorage.removeItem("resetToken");
             setTimeout(() => navigate("/login"), 1000);
         } finally {
             setLoading(false);
