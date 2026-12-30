@@ -308,6 +308,7 @@ const css = `
 /* ── Component ────────────────────────────────────────────────────────── */
 const NewOrder = () => {
   const queryClient = useQueryClient();
+  const pendingRequestRef = useRef(null);
 
   const [search, setSearch] = useState("");
   const [catId, setCatId] = useState("");
@@ -406,6 +407,7 @@ const NewOrder = () => {
   /* mutation */
   const mutation = useMutation(createOrder, {
     onSuccess: (res) => {
+      pendingRequestRef.current = null;
       toast.success(res.message || "Order placed successfully!");
       setLink("");
       setQuantity(selectedSvc ? String(selectedSvc.minOrder) : "");
@@ -420,7 +422,12 @@ const NewOrder = () => {
     if (!selectedSvc) return toast.error("Select a service first");
     if (!link.trim()) return toast.error("Enter the target link");
     if (!qtyValid) return toast.error(`Quantity must be between ${min} and ${max}`);
-    mutation.mutate({ serviceId: selectedSvc._id, link: link.trim(), quantity: qty });
+    const payload = { serviceId: selectedSvc._id, link: link.trim(), quantity: qty };
+    const fingerprint = JSON.stringify(payload);
+    if (pendingRequestRef.current?.fingerprint !== fingerprint) {
+      pendingRequestRef.current = { fingerprint, requestId: crypto.randomUUID() };
+    }
+    mutation.mutate({ ...payload, requestId: pendingRequestRef.current.requestId });
   };
 
   return (

@@ -11,7 +11,10 @@ const MyOrders = () => {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState("newest");
-  const { data, isLoading } = useQuery(["orders", page, search], () => getMyOrders({ page, search, limit: 10 }));
+  const { data, isLoading } = useQuery(["orders", page, search], () => getMyOrders({ page, search, limit: 10 }), {
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false
+  });
   const orders = data?.data?.orders || [];
   const pages = data?.data?.pages || 1;
 

@@ -12,7 +12,8 @@ router.post(
   [
     body("serviceId").isMongoId().withMessage("Valid service is required"),
     body("link").trim().isURL({ require_protocol: true, protocols: ["http", "https"] }).withMessage("A valid http/https URL is required"),
-    body("quantity").isInt({ min: 1 }).withMessage("Quantity must be at least 1")
+    body("quantity").isInt({ min: 1 }).withMessage("Quantity must be at least 1"),
+    body("requestId").isUUID().withMessage("A valid order request ID is required")
   ],
   validate,
   createOrder

@@ -12,6 +12,7 @@ import { checkMaintenance } from "./middleware/maintenanceMiddleware.js";
 import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
+import { recoverStaleOrderSubmissions, syncActiveOrderStatuses } from "./controllers/orderController.js";
 import serviceRoutes from "./routes/serviceRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import noticeRoutes from "./routes/noticeRoutes.js";
@@ -80,3 +81,25 @@ app.use(errorHandler);
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
+
+const orderRecoveryTimer = setInterval(async () => {
+  try {
+    const result = await recoverStaleOrderSubmissions();
+    if (result.modifiedCount > 0) {
+      console.warn(`Marked ${result.modifiedCount} interrupted order submission(s) for reconciliation.`);
+    }
+  } catch (error) {
+    console.error("Order submission recovery check failed:", error.message);
+  }
+}, 60_000);
+orderRecoveryTimer.unref?.();
+
+const orderStatusSyncTimer = setInterval(async () => {
+  try {
+    const synced = await syncActiveOrderStatuses();
+    if (synced > 0) console.log(`Checked ${synced} active order status(es).`);
+  } catch (error) {
+    console.error("Background order status sync failed:", error.message);
+  }
+}, 60_000);
+orderStatusSyncTimer.unref?.();

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import User from "../models/User.js";
 import Order from "../models/Order.js";
 import Service from "../models/Service.js";
@@ -374,44 +375,69 @@ export const listTransactions = async (req, res, next) => {
 };
 
 export const updateTransaction = async (req, res, next) => {
+  let session;
   try {
-    // ✅ Fetch BEFORE update to check previous status
-    const transaction = await Transaction.findById(req.params.id);
-    if (!transaction) return fail(res, 404, "Transaction not found");
-
-    const wasAlreadySuccess = transaction.status === "success";
-
-    // ✅ Apply updates manually (safe, controlled)
+    session = await mongoose.startSession();
     const { status, method, amount, utr } = req.body;
-    if (status !== undefined) transaction.status = status;
-    if (method !== undefined) transaction.method = method;
-    if (amount !== undefined) transaction.amount = Number(amount);
-    if (utr !== undefined) transaction.utr = utr?.trim() || null;
+    let updatedTransaction;
 
-    await transaction.save();
+    await session.withTransaction(async () => {
+      const transaction = await Transaction.findById(req.params.id).session(session);
+      if (!transaction) {
+        const error = new Error("TRANSACTION_NOT_FOUND");
+        error.code = "TRANSACTION_NOT_FOUND";
+        throw error;
+      }
 
-    // ✅ Credit wallet when deposit approved
-    if (status === "success" && !wasAlreadySuccess && transaction.type === "deposit") {
-      await User.findByIdAndUpdate(
-        transaction.userId,
-        { $inc: { balance: transaction.amount } }
-      );
-    }
+      const previousCredit = transaction.type === "deposit" && transaction.status === "success"
+        ? transaction.amount
+        : 0;
 
-    // ✅ Reverse credit if admin un-approves a deposit
-    if (wasAlreadySuccess && status !== "success" && transaction.type === "deposit") {
-      await User.findByIdAndUpdate(
-        transaction.userId,
-        { $inc: { balance: -transaction.amount } }
-      );
-    }
+      if (status !== undefined) transaction.status = status;
+      if (method !== undefined) transaction.method = method;
+      if (amount !== undefined) transaction.amount = Number(amount);
+      if (utr !== undefined) transaction.utr = utr?.trim() || null;
 
-    ok(res, "Transaction updated", { transaction });
+      const nextCredit = transaction.type === "deposit" && transaction.status === "success"
+        ? transaction.amount
+        : 0;
+      const balanceDelta = nextCredit - previousCredit;
+
+      await transaction.save({ session });
+
+      if (balanceDelta !== 0) {
+        const userFilter = { _id: transaction.userId };
+        if (balanceDelta < 0) userFilter.balance = { $gte: -balanceDelta };
+
+        const balanceUpdate = await User.updateOne(
+          userFilter,
+          { $inc: { balance: balanceDelta } },
+          { session }
+        );
+
+        if (balanceUpdate.matchedCount !== 1) {
+          const code = balanceDelta < 0 ? "INSUFFICIENT_WALLET_BALANCE" : "TRANSACTION_USER_NOT_FOUND";
+          const error = new Error(code);
+          error.code = code;
+          throw error;
+        }
+      }
+
+      updatedTransaction = transaction;
+    });
+
+    return ok(res, "Transaction updated", { transaction: updatedTransaction });
   } catch (error) {
+    if (error.code === "TRANSACTION_NOT_FOUND") return fail(res, 404, "Transaction not found");
+    if (error.code === "INSUFFICIENT_WALLET_BALANCE") {
+      return fail(res, 400, "Cannot reverse this deposit because the user's wallet balance is too low");
+    }
+    if (error.code === "TRANSACTION_USER_NOT_FOUND") return fail(res, 404, "Transaction user not found");
     next(error);
+  } finally {
+    if (session) await session.endSession();
   }
 };
-
 export const deleteTransaction = async (req, res, next) => {
   try {
     const transaction = await Transaction.findByIdAndDelete(req.params.id);

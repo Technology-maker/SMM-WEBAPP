@@ -2,6 +2,10 @@ import mongoose from "mongoose";
 
 const orderSchema = new mongoose.Schema(
   {
+    requestId: {
+      type: String,
+      default: null
+    },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -55,10 +59,23 @@ const orderSchema = new mongoose.Schema(
     providerError: {
       type: String,
       default: ""
+    },
+    submissionState: {
+      type: String,
+      enum: ["manual", "submitting", "submitted", "unknown", "rejected"],
+      default: "submitted"
+    },
+    submissionStartedAt: {
+      type: Date,
+      default: null
     }
   },
   { timestamps: true }
 );
 
+orderSchema.index(
+  { userId: 1, requestId: 1 },
+  { unique: true, partialFilterExpression: { requestId: { $type: "string" } } }
+);
 const Order = mongoose.model("Order", orderSchema);
 export default Order;
